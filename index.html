@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14161b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Fiendish Queens</title>
+<style>
+:root{
+  --bg:#14161b; --panel:#1d2027; --panel2:#262a33; --text:#eef0f4; --muted:#8d94a3;
+  --accent:#f5b83d; --bad:#ff5d5d; --good:#5ddc8a; --line:#0c0d10;
+  --veil:rgba(20,22,27,.88); --scrim:rgba(0,0,0,.6);
+  --bw:min(calc(100vw - 24px), calc(100dvh - 270px), 560px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Roboto,Segoe UI,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);user-select:none;-webkit-user-select:none}
+header{width:var(--bw);display:flex;align-items:center;justify-content:space-between;padding:10px 0 6px}
+h1{font-size:18px;margin:0;letter-spacing:.3px}
+h1 span{color:var(--accent)}
+.iconbtn{background:var(--panel);border:0;color:var(--text);width:40px;height:40px;border-radius:12px;font-size:18px;touch-action:manipulation}
+.iconbtn:active{background:var(--panel2)}
+.hud{width:var(--bw);display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:14px;padding:2px 2px 8px;font-variant-numeric:tabular-nums}
+.hud b{color:var(--text);font-size:20px}
+#board{width:var(--bw);aspect-ratio:1;display:grid;background:var(--line);border-radius:10px;overflow:hidden;position:relative;touch-action:none}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;border:0 solid var(--line);color:#1b1d22;font-weight:700;cursor:pointer}
+.cell.conf{box-shadow:inset 0 0 0 100vmax rgba(255,60,60,.38)}
+.cell svg{width:72%;height:72%;pointer-events:none}
+.cell .x{width:36%;height:36%;opacity:.6}
+.cell .lt{position:absolute;left:3px;top:1px;font-size:10px;opacity:.55}
+.won .cell{filter:saturate(1.2)}
+#spin{position:absolute;inset:0;background:var(--veil);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted);font-size:14px;text-align:center;padding:20px;z-index:3}
+#spin.on{display:flex}
+.ring{width:34px;height:34px;border-radius:50%;border:4px solid var(--panel2);border-top-color:var(--accent);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{width:var(--bw);display:flex;gap:8px;padding-top:12px}
+.btn{flex:1;background:var(--panel);border:0;color:var(--text);padding:12px 6px;border-radius:12px;font-size:14px;font-weight:600;touch-action:manipulation}
+.btn:active{background:var(--panel2)}
+.btn.pri{background:var(--accent);color:#1b1d22}
+.btn:disabled{opacity:.4}
+.rules{width:var(--bw);color:var(--muted);font-size:12px;line-height:1.4;padding-top:10px;text-align:center}
+.modal{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.modal.on{display:flex}
+.sheet{background:var(--panel);width:min(560px,100%);border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88dvh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:18px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--panel2);gap:10px}
+.row small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
+.seg{display:flex;background:var(--panel2);border-radius:10px;padding:3px}
+.seg button{background:none;border:0;color:var(--muted);padding:8px 12px;border-radius:8px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--accent);color:#1b1d22}
+.sw{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--panel2);position:relative;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:.15s}
+.sw:checked{background:var(--accent)}
+.sw:checked::after{left:23px;background:#1b1d22}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:8px 4px;text-align:right;border-bottom:1px solid var(--panel2)}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td:first-child,th:first-child{text-align:left}
+.big{font-size:40px;font-weight:800;text-align:center;margin:6px 0}
+.center{text-align:center;color:var(--muted)}
+[data-theme="light"]{
+  --bg:#f2f3f7; --panel:#ffffff; --panel2:#e4e7ee; --text:#1b1d22; --muted:#667085; --accent:#e5a000; --line:#1b1d22;
+  --veil:rgba(242,243,247,.92); --scrim:rgba(0,0,0,.35);
+}
+[data-theme="light"] .btn.pri,[data-theme="light"] .seg button.on,[data-theme="light"] .sw:checked::after{color:#fff}
+[data-theme="light"] .btn.pri{background:#e5a000;color:#1b1d22}
+[data-theme="light"] .seg button.on{background:#e5a000;color:#1b1d22}
+[data-theme="light"] .sw:checked{background:#e5a000}
+[data-theme="light"] .sw:checked::after{background:#1b1d22}
+</style>
+</head>
+<body>
+<header>
+  <h1>Fiendish <span>Queens</span></h1>
+  <div style="display:flex;gap:8px">
+    <button class="iconbtn" id="bStats" aria-label="Stats">📊</button>
+    <button class="iconbtn" id="bSet" aria-label="Settings">⚙️</button>
+  </div>
+</header>
+<div class="hud"><span id="lvl"></span><b id="time">0:00</b><span id="qc"></span></div>
+<div id="board"><div id="spin"><div class="ring"></div><div id="spinTxt">Forging a fiendish board…</div></div></div>
+<div class="bar">
+  <button class="btn" id="bUndo">↶ Undo</button>
+  <button class="btn" id="bClear">Clear</button>
+  <button class="btn" id="bHint">Hint</button>
+  <button class="btn pri" id="bNew">New</button>
+</div>
+<div class="rules">One 👑 per row, column and colour. No two 👑 touch, not even diagonally. Tap: dot, then 👑, then empty. Drag across cells to paint dots.</div>
+
+<div class="modal" id="mSet"><div class="sheet">
+  <h2>Settings</h2>
+  <div class="row"><div>Board size</div><div class="seg" id="segSize"><button data-v="8">8</button><button data-v="9">9</button><button data-v="10">10</button></div></div>
+  <div class="row"><div>Difficulty<small>Nightmare needs chained lookahead. 10×10 can take several seconds to forge.</small></div><div class="seg" id="segLvl"><button data-v="4">Fiendish</button><button data-v="5">Nightmare</button></div></div>
+  <div class="row"><div>Theme</div><div class="seg" id="segTheme"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+  <div class="row"><div>Auto-dots<small>Fills in cells a placed 👑 rules out. Off = purist.</small></div><input type="checkbox" class="sw" id="optAuto"></div>
+  <div class="row"><div>Show conflicts<small>Highlights rule-breaking pieces in red.</small></div><input type="checkbox" class="sw" id="optConf"></div>
+  <div class="row"><div>Region letters<small>Colour-blind friendly.</small></div><input type="checkbox" class="sw" id="optLet"></div>
+  <div class="row"><div>Vibration</div><input type="checkbox" class="sw" id="optVib"></div>
+  <div style="height:14px"></div>
+  <button class="btn pri" style="width:100%" id="bSetClose">Done</button>
+</div></div>
+
+<div class="modal" id="mStats"><div class="sheet">
+  <h2>Stats</h2>
+  <div id="statsBody"></div>
+  <div style="height:14px"></div>
+  <button class="btn" style="width:100%" id="bStatsClose">Close</button>
+</div></div>
+
+<div class="modal" id="mWin"><div class="sheet">
+  <div class="big" id="winT">0:00</div>
+  <div class="center" id="winSub"></div>
+  <div style="height:16px"></div>
+  <button class="btn pri" style="width:100%" id="bNext">Next puzzle</button>
+  <div style="height:8px"></div>
+  <button class="btn" style="width:100%" id="bWinClose">Admire the board</button>
+</div></div>
+
+<script id="coresrc" type="text/plain">/* Fiendish Queens core: generator, solver, difficulty rater.
+ * Works in Node (module.exports) and in browsers/workers (self.QCore). */
+(function (root) {
+  'use strict';
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const popcnt = (x) => { let c = 0; while (x) { x &= x - 1; c++; } return c; };
+
+  /* ---------- random queen layout (no two touching, one per row/col) ---------- */
+  function randomQueens(n, rng) {
+    const cols = new Array(n), used = new Array(n).fill(false);
+    function rec(r) {
+      if (r === n) return true;
+      const order = [...Array(n).keys()];
+      for (let i = n - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+      for (const c of order) {
+        if (used[c]) continue;
+        if (r > 0 && Math.abs(cols[r - 1] - c) < 2) continue;
+        used[c] = true; cols[r] = c;
+        if (rec(r + 1)) return true;
+        used[c] = false;
+      }
+      return false;
+    }
+    rec(0);
+    return cols;
+  }
+
+  /* ---------- grow n connected regions, each containing exactly one queen cell ---------- */
+  function growRegions(n, queens, rng) {
+    const reg = new Int8Array(n * n).fill(-1);
+    for (let r = 0; r < n; r++) reg[r * n + queens[r]] = r;
+    // each region gets a random "appetite" so sizes vary a lot (snaky/big vs small)
+    const weight = Array.from({ length: n }, () => 0.25 + rng() * 2.2);
+    let left = n * n - n;
+    while (left > 0) {
+      const opts = [];
+      for (let i = 0; i < n * n; i++) {
+        if (reg[i] !== -1) continue;
+        const r = (i / n) | 0, c = i % n;
+        const nb = [];
+        if (r > 0 && reg[i - n] !== -1) nb.push(reg[i - n]);
+        if (r < n - 1 && reg[i + n] !== -1) nb.push(reg[i + n]);
+        if (c > 0 && reg[i - 1] !== -1) nb.push(reg[i - 1]);
+        if (c < n - 1 && reg[i + 1] !== -1) nb.push(reg[i + 1]);
+        for (const g of nb) opts.push([i, g]);
+      }
+      let tot = 0; for (const o of opts) tot += weight[o[1]];
+      let x = rng() * tot, pick = opts[opts.length - 1];
+      for (const o of opts) { x -= weight[o[1]]; if (x <= 0) { pick = o; break; } }
+      reg[pick[0]] = pick[1]; left--;
+    }
+    return reg;
+  }
+
+  /* ---------- exact solution counter (up to `limit`) ---------- */
+  function countSolutions(n, reg, limit, solOut) {
+    let count = 0;
+    const cols = new Array(n);
+    function rec(r, colMask, regMask) {
+      if (r === n) { count++; if (solOut && count === 1) solOut.push(cols.slice()); return count >= limit; }
+      const prev = r > 0 ? cols[r - 1] : -9;
+      for (let c = 0; c < n; c++) {
+        if (colMask & (1 << c)) continue;
+        if (Math.abs(prev - c) < 2) continue;
+        const g = reg[r * n + c];
+        if (regMask & (1 << g)) continue;
+        cols[r] = c;
+        if (rec(r + 1, colMask | (1 << c), regMask | (1 << g))) return true;
+      }
+      return false;
+    }
+    rec(0, 0, 0);
+    return count;
+  }
+
+  function connectedOK(n, reg, g) {
+    let start = -1, total = 0;
+    for (let i = 0; i < n * n; i++) if (reg[i] === g) { total++; if (start < 0) start = i; }
+    if (total === 0) return false;
+    const seen = new Uint8Array(n * n), st = [start]; seen[start] = 1; let c = 0;
+    while (st.length) {
+      const i = st.pop(); c++;
+      const r = (i / n) | 0, col = i % n;
+      const nb = [];
+      if (r > 0) nb.push(i - n); if (r < n - 1) nb.push(i + n);
+      if (col > 0) nb.push(i - 1); if (col < n - 1) nb.push(i + 1);
+      for (const j of nb) if (!seen[j] && reg[j] === g) { seen[j] = 1; st.push(j); }
+    }
+    return c === total;
+  }
+
+  /* ---------- find a solution different from the planted one (or null) ---------- */
+  function findOther(n, reg, planted) {
+    const cols = new Array(n);
+    let found = null;
+    function rec(r, colMask, regMask, diff) {
+      if (r === n) { if (diff) { found = cols.slice(); return true; } return false; }
+      const prev = r > 0 ? cols[r - 1] : -9;
+      for (let c = 0; c < n; c++) {
+        if (colMask & (1 << c)) continue;
+        if (Math.abs(prev - c) < 2) continue;
+        const g = reg[r * n + c];
+        if (regMask & (1 << g)) continue;
+        cols[r] = c;
+        if (rec(r + 1, colMask | (1 << c), regMask | (1 << g), diff || c !== planted[r])) return true;
+      }
+      return false;
+    }
+    rec(0, 0, 0, false);
+    return found;
+  }
+
+  function regionSizes(n, reg) { const sz = new Int16Array(n); for (let i = 0; i < n * n; i++) sz[reg[i]]++; return sz; }
+
+  function neighbours(n, i) {
+    const r = (i / n) | 0, c = i % n, o = [];
+    if (r > 0) o.push(i - n); if (r < n - 1) o.push(i + n);
+    if (c > 0) o.push(i - 1); if (c < n - 1) o.push(i + 1);
+    return o;
+  }
+
+  /* kill every other solution: take a rival solution and move one of its queen cells into a
+   * neighbouring region, which gives that region two rival queens and so invalidates it. */
+  function makeUnique(n, reg, queens, rng, maxIter) {
+    const isQ = new Uint8Array(n * n);
+    for (let r = 0; r < n; r++) isQ[r * n + queens[r]] = 1;
+    for (let it = 0; it < maxIter; it++) {
+      const other = findOther(n, reg, queens);
+      if (!other) return true;
+      const cells = [];
+      for (let r = 0; r < n; r++) if (other[r] !== queens[r]) cells.push(r * n + other[r]);
+      let done = false;
+      for (let tries = 0; tries < 12 && !done; tries++) {
+        const x = cells[(rng() * cells.length) | 0];
+        if (isQ[x]) continue;
+        const g = reg[x];
+        const opts = neighbours(n, x).map((j) => reg[j]).filter((h) => h !== g);
+        if (!opts.length) continue;
+        const h = opts[(rng() * opts.length) | 0];
+        reg[x] = h;
+        if (!connectedOK(n, reg, g) || regionSizes(n, reg)[g] < 2) { reg[x] = g; continue; }
+        done = true;
+      }
+      if (!done) return false;
+    }
+    return false;
+  }
+
+  /* ================= human-style deduction rater =================
+   * Levels:
+   *  1 singles (last cell in a region/row/column)
+   *  2 pointing / claiming (region confined to one line and vice-versa)
+   *  3 sets (k regions confined to k lines, or k lines confined to k regions)
+   *  4 one-step lookahead (placing a queen here wipes out a region/line)
+   *  5 chained lookahead (placing here + levels 1-3 propagation contradicts)
+   *  6 needs deeper guessing
+   */
+  function makeState(n, reg) {
+    return {
+      n, reg,
+      cand: new Uint8Array(n * n).fill(1),
+      rowQ: new Int16Array(n).fill(-1), colQ: new Int16Array(n).fill(-1), regQ: new Int16Array(n).fill(-1),
+      placed: 0,
+    };
+  }
+  function cloneState(s) {
+    return { n: s.n, reg: s.reg, cand: s.cand.slice(), rowQ: s.rowQ.slice(), colQ: s.colQ.slice(), regQ: s.regQ.slice(), placed: s.placed };
+  }
+  function place(s, i) {
+    const n = s.n, r = (i / n) | 0, c = i % n, g = s.reg[i];
+    s.rowQ[r] = c; s.colQ[c] = r; s.regQ[g] = i; s.placed++;
+    for (let j = 0; j < n * n; j++) {
+      const jr = (j / n) | 0, jc = j % n;
+      if (jr === r || jc === c || s.reg[j] === g || (Math.abs(jr - r) <= 1 && Math.abs(jc - c) <= 1)) s.cand[j] = 0;
+    }
+  }
+  function contradiction(s) {
+    const n = s.n;
+    const rc = new Int16Array(n), cc = new Int16Array(n), gc = new Int16Array(n);
+    for (let i = 0; i < n * n; i++) if (s.cand[i]) { rc[(i / n) | 0]++; cc[i % n]++; gc[s.reg[i]]++; }
+    for (let k = 0; k < n; k++) {
+      if (s.rowQ[k] < 0 && rc[k] === 0) return true;
+      if (s.colQ[k] < 0 && cc[k] === 0) return true;
+      if (s.regQ[k] < 0 && gc[k] === 0) return true;
+    }
+    return false;
+  }
+
+  // returns true if it changed something
+  function stepL1(s) {
+    const n = s.n;
+    const rc = new Int16Array(n), cc = new Int16Array(n), gc = new Int16Array(n);
+    const rl = new Int16Array(n), cl = new Int16Array(n), gl = new Int16Array(n);
+    for (let i = 0; i < n * n; i++) if (s.cand[i]) {
+      const r = (i / n) | 0, c = i % n, g = s.reg[i];
+      rc[r]++; rl[r] = i; cc[c]++; cl[c] = i; gc[g]++; gl[g] = i;
+    }
+    for (let k = 0; k < n; k++) {
+      if (s.rowQ[k] < 0 && rc[k] === 1) { place(s, rl[k]); return true; }
+      if (s.colQ[k] < 0 && cc[k] === 1) { place(s, cl[k]); return true; }
+      if (s.regQ[k] < 0 && gc[k] === 1) { place(s, gl[k]); return true; }
+    }
+    return false;
+  }
+
+  // sets: generalised pointing/claiming. kMax limits subset size (L2 uses 1, L3 uses 2..)
+  function stepSets(s, kMin, kMax) {
+    const n = s.n, N = n * n;
+    const regRow = new Int32Array(n), regCol = new Int32Array(n), rowReg = new Int32Array(n), colReg = new Int32Array(n);
+    for (let i = 0; i < N; i++) if (s.cand[i]) {
+      const r = (i / n) | 0, c = i % n, g = s.reg[i];
+      regRow[g] |= 1 << r; regCol[g] |= 1 << c; rowReg[r] |= 1 << g; colReg[c] |= 1 << g;
+    }
+    const unsatReg = [], unsatRow = [], unsatCol = [];
+    for (let k = 0; k < n; k++) {
+      if (s.regQ[k] < 0) unsatReg.push(k);
+      if (s.rowQ[k] < 0) unsatRow.push(k);
+      if (s.colQ[k] < 0) unsatCol.push(k);
+    }
+    let changed = false;
+    function subsets(list, fn) {
+      const m = list.length;
+      for (let mask = 1; mask < (1 << m); mask++) {
+        const k = popcnt(mask);
+        if (k < kMin || k > kMax) continue;
+        let bits = 0; for (let b = 0; b < m; b++) if (mask & (1 << b)) bits |= 1 << list[b];
+        fn(bits, k);
+      }
+    }
+    // regions confined to k rows / cols
+    for (const [regLine, isRow, unsatLines] of [[regRow, true, unsatRow], [regCol, false, unsatCol]]) {
+      subsets(unsatReg, (rbits, k) => {
+        let lines = 0;
+        for (let g = 0; g < n; g++) if (rbits & (1 << g)) lines |= regLine[g];
+        if (popcnt(lines) !== k) return;
+        for (let i = 0; i < N; i++) {
+          if (!s.cand[i]) continue;
+          const line = isRow ? ((i / n) | 0) : i % n;
+          if ((lines & (1 << line)) && !(rbits & (1 << s.reg[i]))) { s.cand[i] = 0; changed = true; }
+        }
+      });
+      if (changed) return true;
+      // lines confined to k regions
+      const lineReg = isRow ? rowReg : colReg;
+      subsets(unsatLines, (lbits, k) => {
+        let regs = 0;
+        for (let l = 0; l < n; l++) if (lbits & (1 << l)) regs |= lineReg[l];
+        if (popcnt(regs) !== k) return;
+        for (let i = 0; i < N; i++) {
+          if (!s.cand[i]) continue;
+          const line = isRow ? ((i / n) | 0) : i % n;
+          if ((regs & (1 << s.reg[i])) && !(lbits & (1 << line))) { s.cand[i] = 0; changed = true; }
+        }
+      });
+      if (changed) return true;
+    }
+    return false;
+  }
+
+  function solvedState(s) { return s.placed === s.n; }
+
+  // propagate with levels <= maxLevel; returns {contra, solved}
+  function propagate(s, maxLevel, stats) {
+    for (let guard = 0; guard < 500; guard++) {
+      if (contradiction(s)) return { contra: true, solved: false };
+      if (solvedState(s)) return { contra: false, solved: true };
+      if (stepL1(s)) { if (stats) stats[1]++; continue; }
+      if (maxLevel >= 2 && stepSets(s, 1, 1)) { if (stats) stats[2]++; continue; }
+      if (maxLevel >= 3 && stepSets(s, 2, s.n >> 1)) { if (stats) stats[3]++; continue; }
+      if (maxLevel >= 4 && stepLook(s, 4)) { if (stats) stats[4]++; continue; }
+      if (maxLevel >= 5 && stepLook(s, 5)) { if (stats) stats[5]++; continue; }
+      break;
+    }
+    return { contra: contradiction(s), solved: solvedState(s) };
+  }
+
+  // lookahead: try each candidate; level 4 = queen placement alone wipes something out,
+  // level 5 = placement followed by propagation (levels 1-3) reaches a contradiction.
+  function stepLook(s, level) {
+    const N = s.n * s.n;
+    for (let i = 0; i < N; i++) {
+      if (!s.cand[i]) continue;
+      const t = cloneState(s);
+      place(t, i);
+      let bad;
+      if (level === 4) bad = contradiction(t);
+      else bad = propagate(t, 3, null).contra;
+      if (bad) { s.cand[i] = 0; return true; }
+    }
+    return false;
+  }
+
+  function rate(n, reg) {
+    const s = makeState(n, reg);
+    const stats = [0, 0, 0, 0, 0, 0, 0];
+    let maxLevel = 1;
+    for (let guard = 0; guard < 800; guard++) {
+      if (contradiction(s)) return { level: 9, stats, score: 999 };
+      if (solvedState(s)) break;
+      if (stepL1(s)) { stats[1]++; continue; }
+      if (stepSets(s, 1, 1)) { stats[2]++; maxLevel = Math.max(maxLevel, 2); continue; }
+      if (stepSets(s, 2, n >> 1)) { stats[3]++; maxLevel = Math.max(maxLevel, 3); continue; }
+      if (stepLook(s, 4)) { stats[4]++; maxLevel = Math.max(maxLevel, 4); continue; }
+      if (stepLook(s, 5)) { stats[5]++; maxLevel = Math.max(maxLevel, 5); continue; }
+      stats[6]++; maxLevel = 6; break;
+    }
+    const score = stats[2] * 1 + stats[3] * 3 + stats[4] * 8 + stats[5] * 20 + stats[6] * 100;
+    return { level: maxLevel, stats, score };
+  }
+
+  /* ---------- puzzle generation ---------- */
+  /* opts: {n, minLevel, minScore, seed, maxTries, climb}
+   * Builds a unique board, then hill-climbs on the difficulty score by nudging region borders
+   * while keeping the solution unique, until the requested difficulty is reached. */
+  function generate(opts) {
+    const n = opts.n || 9;
+    const minLevel = opts.minLevel == null ? 4 : opts.minLevel;
+    const minScore = opts.minScore || 0;
+    const seed = opts.seed == null ? (Math.random() * 4294967296) >>> 0 : opts.seed >>> 0;
+    const maxTries = opts.maxTries || 200;
+    const climb = opts.climb || 500;
+    for (let attempt = 0; attempt < maxTries; attempt++) {
+      const rng = mulberry32((seed + Math.imul(attempt, 0x9E3779B1)) >>> 0);
+      const queens = randomQueens(n, rng);
+      const reg = growRegions(n, queens, rng);
+      if (regionSizes(n, reg).some((x) => x < 2)) continue;
+      if (!makeUnique(n, reg, queens, rng, 80)) continue;
+      const isQ = new Uint8Array(n * n);
+      for (let r = 0; r < n; r++) isQ[r * n + queens[r]] = 1;
+      let rt = rate(n, reg);
+      const fit = (x) => (x.level >= 6 ? -1 : x.level * 1000 + x.score);
+      let cur = fit(rt);
+      for (let it = 0; it <= climb; it++) {
+        if (rt.level >= minLevel && rt.level < 6 && rt.score >= minScore) {
+          const sol = []; countSolutions(n, reg, 1, sol);
+          return { n, regions: Array.from(reg), solution: sol[0], level: rt.level, score: rt.score, stats: rt.stats, seed, tries: attempt + 1 };
+        }
+        // mutate: move a non-queen border cell into a neighbouring region
+        const i = (rng() * n * n) | 0;
+        if (isQ[i]) continue;
+        const g = reg[i];
+        const opts2 = neighbours(n, i).map((j) => reg[j]).filter((h) => h !== g);
+        if (!opts2.length) continue;
+        const h = opts2[(rng() * opts2.length) | 0];
+        reg[i] = h;
+        if (!connectedOK(n, reg, g) || regionSizes(n, reg)[g] < 2 || findOther(n, reg, queens)) { reg[i] = g; continue; }
+        const rt2 = rate(n, reg), f2 = fit(rt2);
+        if (f2 >= cur) { cur = f2; rt = rt2; } else reg[i] = g;
+      }
+    }
+    return null;
+  }
+
+  const api = { mulberry32, randomQueens, growRegions, countSolutions, makeUnique, rate, generate };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.QCore = api;
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+'use strict';
+/* ---------- palette & icons ---------- */
+const PAL = ['#ef8a80','#ffcc80','#fff59d','#a5d6a7','#80cbc4','#90caf9','#b39ddb','#e089d6','#bcaaa4','#cfd8dc'];
+const CROWN = '<svg viewBox="0 0 24 24"><path fill="#14161b" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><rect x="5" y="20" width="14" height="2" rx="1" fill="#14161b"/></svg>';
+const XMARK = '<svg class="x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#14161b"/></svg>';
+
+/* ---------- storage ---------- */
+const LS = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const settings = Object.assign({ n: 9, level: 4, theme: 'auto', auto: false, conf: true, letters: false, vib: true }, LS.get('fq.settings', {}));
+let stats = LS.get('fq.stats', {});
+let queues = LS.get('fq.queues', {});
+
+/* ---------- generation worker ---------- */
+const coreSrc = document.getElementById('coresrc').textContent;
+const workerSrc = coreSrc + `
+self.onmessage = function(e){
+  var d = e.data, p = null, seed = (Math.random()*4294967296)>>>0;
+  while(!p){ p = QCore.generate({n:d.n, minLevel:d.level, minScore:d.level===4?70:150, seed:seed, maxTries:300}); seed = (seed + 1000003)>>>0; }
+  self.postMessage({id:d.id, p:p});
+};`;
+let worker = null, jobId = 0, busy = false, waiting = null;
+function getWorker(){
+  if (!worker) worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+  return worker;
+}
+const keyOf = (n, level) => n + '-' + level;
+function requestPuzzle(n, level, cb){
+  if (busy) { waiting = () => requestPuzzle(n, level, cb); return; }
+  busy = true; const id = ++jobId; const w = getWorker();
+  w.onmessage = (e) => { if (e.data.id !== id) return; busy = false; cb(e.data.p); if (waiting){ const f = waiting; waiting = null; f(); } else topUp(); };
+  w.postMessage({ id, n, level });
+}
+function topUp(){
+  if (busy) return;
+  const k = keyOf(settings.n, settings.level);
+  const q = queues[k] || (queues[k] = []);
+  if (q.length >= 2) return;
+  requestPuzzle(settings.n, settings.level, (p) => {
+    p = compact(p); (queues[k] || (queues[k] = [])).push(p); LS.set('fq.queues', queues);
+  });
+}
+const compact = (p) => ({ n: p.n, regions: p.regions, solution: p.solution, level: p.level, score: p.score });
+
+/* ---------- game state ---------- */
+let G = null; // {p, marks, t0 base elapsed, running, history, won}
+let tick = null;
+const $ = (id) => document.getElementById(id);
+const board = $('board');
+
+function fmt(s){ s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function elapsed(){ return G ? G.elapsed + (G.running ? (Date.now() - G.since) / 1000 : 0) : 0; }
+function saveGame(){
+  if (!G) return;
+  LS.set('fq.game', { p: G.p, marks: Array.from(G.marks), elapsed: elapsed(), won: G.won, hints: G.hints });
+}
+
+function startGame(p, resume){
+  G = { p, marks: new Uint8Array(p.n * p.n), elapsed: 0, running: false, since: 0, history: [], won: false, hints: 0 };
+  if (resume) { G.marks = Uint8Array.from(resume.marks); G.elapsed = resume.elapsed; G.won = resume.won; G.hints = resume.hints || 0; }
+  buildBoard(); render(); updateHud();
+  document.body.classList.toggle('won', G.won);
+  if (!G.won && (G.elapsed > 0 || G.marks.some(Boolean))) resumeTimer();
+}
+function resumeTimer(){ if (!G || G.running || G.won) return; G.running = true; G.since = Date.now(); }
+function pauseTimer(){ if (!G || !G.running) return; G.elapsed = elapsed(); G.running = false; }
+setInterval(() => { if (G) $('time').textContent = fmt(elapsed()); }, 250);
+document.addEventListener('visibilitychange', () => {
+  if (!G || G.won) return;
+  if (document.hidden) { pauseTimer(); saveGame(); } else if (G.marks.some(Boolean) || G.elapsed > 0) resumeTimer();
+});
+window.addEventListener('pagehide', () => { pauseTimer(); saveGame(); });
+
+function buildBoard(){
+  const n = G.p.n;
+  [...board.querySelectorAll('.cell')].forEach((c) => c.remove());
+  board.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${n}, 1fr)`;
+  const reg = G.p.regions, THICK = n >= 10 ? 3 : 3, THIN = 1;
+  for (let i = 0; i < n * n; i++) {
+    const r = (i / n) | 0, c = i % n, g = reg[i];
+    const d = document.createElement('div');
+    d.className = 'cell'; d.dataset.i = i; d.style.background = PAL[g];
+    const bw = (rr, cc) => (rr < 0 || cc < 0 || rr >= n || cc >= n) ? 0 : (reg[rr * n + cc] !== g ? THICK : THIN);
+    d.style.borderTopWidth = (r === 0 ? 0 : bw(r - 1, c)) + 'px';
+    d.style.borderLeftWidth = (c === 0 ? 0 : bw(r, c - 1)) + 'px';
+    d.style.borderRightWidth = (c === n - 1 ? 0 : bw(r, c + 1)) + 'px';
+    d.style.borderBottomWidth = (r === n - 1 ? 0 : bw(r + 1, c)) + 'px';
+    board.appendChild(d);
+  }
+  // region letter on the first cell of each region
+  G.letterCell = {}; for (let i = 0; i < n * n; i++) if (!(reg[i] in G.letterCell)) G.letterCell[reg[i]] = i;
+}
+
+function conflicts(){
+  const n = G.p.n, reg = G.p.regions, qs = [];
+  for (let i = 0; i < n * n; i++) if (G.marks[i] === 2) qs.push(i);
+  const bad = new Set();
+  for (let a = 0; a < qs.length; a++) for (let b = a + 1; b < qs.length; b++) {
+    const i = qs[a], j = qs[b], ri = (i / n) | 0, rj = (j / n) | 0, ci = i % n, cj = j % n;
+    if (ri === rj || ci === cj || reg[i] === reg[j] || (Math.abs(ri - rj) <= 1 && Math.abs(ci - cj) <= 1)) { bad.add(i); bad.add(j); }
+  }
+  return { bad, count: qs.length };
+}
+
+function render(){
+  const cells = board.querySelectorAll('.cell');
+  const { bad, count } = conflicts();
+  cells.forEach((d) => {
+    const i = +d.dataset.i, m = G.marks[i];
+    let html = m === 2 ? CROWN : m === 1 ? XMARK : '';
+    if (settings.letters && G.letterCell[G.p.regions[i]] === i) html += '<span class="lt">' + String.fromCharCode(65 + G.p.regions[i]) + '</span>';
+    if (d.innerHTML !== html) d.innerHTML = html;
+    d.classList.toggle('conf', settings.conf && bad.has(i));
+  });
+  $('qc').textContent = '👑 ' + count + '/' + G.p.n;
+  $('bUndo').disabled = G.history.length === 0 || G.won;
+  return { bad, count };
+}
+function updateHud(){
+  $('lvl').textContent = G.p.n + '×' + G.p.n + ' · ' + (G.p.level >= 5 ? 'Nightmare' : 'Fiendish');
+  $('time').textContent = fmt(elapsed());
+}
+
+function autoMark(){
+  // mark X on every cell ruled out directly by a placed queen (row/col/region/neighbours)
+  const n = G.p.n, reg = G.p.regions;
+  for (let i = 0; i < n * n; i++) if (G.marks[i] === 1 && G._auto && G._auto.has(i)) G.marks[i] = 0;
+  G._auto = new Set();
+  for (let q = 0; q < n * n; q++) if (G.marks[q] === 2) {
+    const qr = (q / n) | 0, qc = q % n;
+    for (let i = 0; i < n * n; i++) {
+      if (G.marks[i] !== 0) continue;
+      const r = (i / n) | 0, c = i % n;
+      if (r === qr || c === qc || reg[i] === reg[q] || (Math.abs(r - qr) <= 1 && Math.abs(c - qc) <= 1)) { G.marks[i] = 1; G._auto.add(i); }
+    }
+  }
+}
+
+function pushHistory(){ G.history.push(G.marks.slice()); if (G.history.length > 400) G.history.shift(); }
+
+let drag = null;
+function cellAt(x, y){ const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('.cell') : null; }
+function afterChange(i){
+  if (settings.auto) autoMark();
+  if (settings.vib && i != null && G.marks[i] === 2 && navigator.vibrate) navigator.vibrate(12);
+  const { bad, count } = render();
+  if (count === G.p.n && bad.size === 0) win();
+  saveGame();
+}
+board.addEventListener('pointerdown', (e) => {
+  if (!G || G.won) return;
+  const d = e.target.closest('.cell'); if (!d) return;
+  drag = { start: +d.dataset.i, active: false, x: e.clientX, y: e.clientY };
+  try { board.setPointerCapture(e.pointerId); } catch(_) {}
+  e.preventDefault();
+});
+board.addEventListener('pointermove', (e) => {
+  if (!drag || !G || G.won) return;
+  const d = cellAt(e.clientX, e.clientY); if (!d) return;
+  const i = +d.dataset.i;
+  if (!drag.active) {
+    if (i === drag.start) return;
+    drag.active = true; pushHistory(); resumeTimer();
+    if (G.marks[drag.start] === 0) G.marks[drag.start] = 1;
+  }
+  if (G.marks[i] === 0) { G.marks[i] = 1; render(); }
+});
+function endPointer(e){
+  if (!drag) return;
+  const dr = drag; drag = null;
+  if (!G || G.won) return;
+  if (dr.active) { afterChange(null); return; }
+  const i = dr.start;
+  pushHistory(); resumeTimer();
+  if (G._auto && G._auto.has(i) && G.marks[i] === 1) { G._auto.delete(i); G.marks[i] = 2; }  // auto-dot straight to queen
+  else G.marks[i] = (G.marks[i] + 1) % 3;
+  if (G._auto) G._auto.delete(i);
+  afterChange(i);
+}
+board.addEventListener('pointerup', endPointer);
+board.addEventListener('pointercancel', () => { drag = null; });
+board.addEventListener('contextmenu', (e) => e.preventDefault());
+
+function win(){
+  pauseTimer(); G.won = true; document.body.classList.add('won');
+  const t = elapsed(), k = keyOf(G.p.n, G.p.level >= 5 ? 5 : 4);
+  const s = stats[k] || (stats[k] = { solved: 0, total: 0, best: 0 });
+  s.solved++; s.total += t; if (!s.best || t < s.best) s.best = t;
+  LS.set('fq.stats', stats);
+  $('winT').textContent = fmt(t);
+  $('winSub').textContent = (G.hints ? G.hints + ' hint' + (G.hints > 1 ? 's' : '') + ' used · ' : '') + 'best ' + fmt(s.best) + ' · avg ' + fmt(s.total / s.solved);
+  $('mWin').classList.add('on');
+  if (navigator.vibrate && settings.vib) navigator.vibrate([30, 40, 60]);
+  saveGame();
+}
+
+/* ---------- buttons ---------- */
+$('bUndo').onclick = () => { if (!G || G.won || !G.history.length) return; G.marks = G.history.pop(); G._auto = null; render(); saveGame(); };
+$('bClear').onclick = () => { if (!G || G.won) return; if (!G.marks.some(Boolean)) return; pushHistory(); G.marks.fill(0); G._auto = null; render(); saveGame(); };
+$('bHint').onclick = () => {
+  if (!G || G.won) return;
+  const n = G.p.n, sol = G.p.solution;
+  pushHistory(); resumeTimer();
+  // fix a wrong queen first, otherwise reveal a missing one
+  for (let r = 0; r < n; r++) { const i = r * n + sol[r]; if (G.marks[i] !== 2) {
+    const wrong = []; for (let c = 0; c < n; c++) if (c !== sol[r] && G.marks[r * n + c] === 2) wrong.push(r * n + c);
+    wrong.forEach((w) => G.marks[w] = 0);
+    G.marks[i] = 2; G.hints++; if (settings.auto) autoMark();
+    const { bad, count } = render(); if (count === n && bad.size === 0) win(); saveGame(); return; } }
+};
+$('bNew').onclick = () => { if (G && !G.won && G.marks.some(Boolean) && !confirm('Abandon this puzzle?')) return; newPuzzle(); };
+$('bNext').onclick = () => { $('mWin').classList.remove('on'); newPuzzle(); };
+$('bWinClose').onclick = () => $('mWin').classList.remove('on');
+
+function newPuzzle(){
+  const k = keyOf(settings.n, settings.level), q = queues[k] || [];
+  if (q.length) { const p = q.shift(); LS.set('fq.queues', queues); startGame(p); saveGame(); topUp(); return; }
+  $('spin').classList.add('on');
+  $('spinTxt').textContent = settings.level >= 5 ? 'Forging a nightmare… this can take a few seconds' : 'Forging a fiendish board…';
+  requestPuzzle(settings.n, settings.level, (p) => { $('spin').classList.remove('on'); startGame(compact(p)); saveGame(); });
+}
+
+/* ---------- settings & stats UI ---------- */
+function applyTheme(){
+  const dark = settings.theme === 'dark' || (settings.theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#14161b' : '#f2f3f7';
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+document.querySelectorAll('#segTheme button').forEach((b) => b.onclick = () => { settings.theme = b.dataset.v; LS.set('fq.settings', settings); applyTheme(); syncSettingsUI(); });
+function syncSettingsUI(){
+  document.querySelectorAll('#segTheme button').forEach((b) => b.classList.toggle('on', b.dataset.v === settings.theme));
+  document.querySelectorAll('#segSize button').forEach((b) => b.classList.toggle('on', +b.dataset.v === settings.n));
+  document.querySelectorAll('#segLvl button').forEach((b) => b.classList.toggle('on', +b.dataset.v === settings.level));
+  $('optAuto').checked = settings.auto; $('optConf').checked = settings.conf; $('optLet').checked = settings.letters; $('optVib').checked = settings.vib;
+}
+let sizeLevelChanged = false;
+document.querySelectorAll('#segSize button').forEach((b) => b.onclick = () => { settings.n = +b.dataset.v; sizeLevelChanged = true; LS.set('fq.settings', settings); syncSettingsUI(); });
+document.querySelectorAll('#segLvl button').forEach((b) => b.onclick = () => { settings.level = +b.dataset.v; sizeLevelChanged = true; LS.set('fq.settings', settings); syncSettingsUI(); });
+for (const [id, key] of [['optAuto', 'auto'], ['optConf', 'conf'], ['optLet', 'letters'], ['optVib', 'vib']])
+  $(id).onchange = () => { settings[key] = $(id).checked; LS.set('fq.settings', settings); if (G) { if (key === 'auto' && settings.auto) { autoMark(); } render(); } };
+$('bSet').onclick = () => { sizeLevelChanged = false; syncSettingsUI(); $('mSet').classList.add('on'); };
+$('bSetClose').onclick = () => {
+  $('mSet').classList.remove('on');
+  if (sizeLevelChanged) { sizeLevelChanged = false; if (!G || G.won || !G.marks.some(Boolean) || confirm('Start a new puzzle with the new settings?')) newPuzzle(); else topUp(); }
+};
+$('bStats').onclick = () => {
+  let h = '<table><tr><th>Mode</th><th>Solved</th><th>Best</th><th>Avg</th></tr>', any = false;
+  for (const n of [8, 9, 10]) for (const l of [4, 5]) {
+    const s = stats[keyOf(n, l)]; if (!s) continue; any = true;
+    h += `<tr><td>${n}×${n} ${l === 5 ? 'Nightmare' : 'Fiendish'}</td><td>${s.solved}</td><td>${fmt(s.best)}</td><td>${fmt(s.total / s.solved)}</td></tr>`;
+  }
+  $('statsBody').innerHTML = any ? h + '</table>' : '<div class="center">Nothing solved yet. Go on then.</div>';
+  $('mStats').classList.add('on');
+};
+$('bStatsClose').onclick = () => $('mStats').classList.remove('on');
+
+/* ---------- boot ---------- */
+(function boot(){
+  applyTheme();
+  const saved = LS.get('fq.game', null);
+  if (saved && saved.p && saved.p.regions) { startGame(saved.p, saved); if (G.won) { /* finished board from last time */ } topUp(); }
+  else newPuzzle();
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
