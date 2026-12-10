@@ -17,6 +17,7 @@ Place one queen (crown) in every row, every column and every coloured region. No
 | Tap an empty cell | Dot (a "no queen here" note) |
 | Tap a dotted cell | Queen |
 | Tap a queen | Back to empty |
+| Long press a cell | Queen straight away (long press a queen to clear it) |
 | Hold and drag across cells | Paints dots on empty cells (queens are never overwritten) |
 
 One Undo reverses a whole drag stroke.

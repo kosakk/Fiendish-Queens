@@ -88,7 +88,7 @@ td:first-child,th:first-child{text-align:left}
   <button class="btn" id="bHint">Hint</button>
   <button class="btn pri" id="bNew">New</button>
 </div>
-<div class="rules">One 👑 per row, column and colour. No two 👑 touch, not even diagonally. Tap: dot, then 👑, then empty. Drag across cells to paint dots.</div>
+<div class="rules">One 👑 per row, column and colour. No two 👑 touch, not even diagonally. Tap: dot, then 👑, then empty. Long press: 👑. Drag across cells to paint dots.</div>
 
 <div class="modal" id="mSet"><div class="sheet">
   <h2>Settings</h2>
@@ -641,25 +641,35 @@ function afterChange(i){
 board.addEventListener('pointerdown', (e) => {
   if (!G || G.won) return;
   const d = e.target.closest('.cell'); if (!d) return;
-  drag = { start: +d.dataset.i, active: false, x: e.clientX, y: e.clientY };
+  drag = { start: +d.dataset.i, active: false, long: false, x: e.clientX, y: e.clientY };
+  const me = drag;
+  me.timer = setTimeout(() => {            // long press: queen directly (long press on a queen clears it)
+    if (drag !== me || me.active || !G || G.won) return;
+    me.long = true;
+    const i = me.start; pushHistory(); resumeTimer();
+    G.marks[i] = G.marks[i] === 2 ? 0 : 2;
+    if (G._auto) G._auto.delete(i);
+    afterChange(i);
+  }, 380);
   try { board.setPointerCapture(e.pointerId); } catch(_) {}
   e.preventDefault();
 });
 board.addEventListener('pointermove', (e) => {
   if (!drag || !G || G.won) return;
+  if (drag.long) return;
   const d = cellAt(e.clientX, e.clientY); if (!d) return;
   const i = +d.dataset.i;
   if (!drag.active) {
     if (i === drag.start) return;
-    drag.active = true; pushHistory(); resumeTimer();
+    clearTimeout(drag.timer); drag.active = true; pushHistory(); resumeTimer();
     if (G.marks[drag.start] === 0) G.marks[drag.start] = 1;
   }
   if (G.marks[i] === 0) { G.marks[i] = 1; render(); }
 });
 function endPointer(e){
   if (!drag) return;
-  const dr = drag; drag = null;
-  if (!G || G.won) return;
+  const dr = drag; drag = null; clearTimeout(dr.timer);
+  if (!G || G.won || dr.long) return;
   if (dr.active) { afterChange(null); return; }
   const i = dr.start;
   pushHistory(); resumeTimer();
@@ -669,7 +679,7 @@ function endPointer(e){
   afterChange(i);
 }
 board.addEventListener('pointerup', endPointer);
-board.addEventListener('pointercancel', () => { drag = null; });
+board.addEventListener('pointercancel', () => { if (drag) clearTimeout(drag.timer); drag = null; });
 board.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function win(){
